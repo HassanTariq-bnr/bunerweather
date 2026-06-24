@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Pakistan Weather — District Buner Highlighted</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --sky1: #0a1a4e; --sky2: #152f8a; --sky3: #1e409e;
+  --gold: #f5c842; --orange: #ff7b2f; --cyan: #00e5ff;
+  --green: #3ddc84; --pink: #ff6b9d; --purple: #a78bfa;
+  --card: rgba(255,255,255,0.08); --border: rgba(255,255,255,0.13);
+  --muted: rgba(255,255,255,0.60); --dim: rgba(255,255,255,0.35);
+}
+html, body { width:100%; height:100%; overflow:hidden; font-family:'Inter',sans-serif; background:var(--sky1); color:#fff; }
+body::before {
+  content:''; position:fixed; inset:0; z-index:0;
+  background:
+    radial-gradient(ellipse at 15% 0%, rgba(100,160,255,0.22) 0%, transparent 50%),
+    radial-gradient(ellipse at 85% 0%, rgba(255,150,80,0.15) 0%, transparent 50%),
+    linear-gradient(160deg,#081640 0%,#122880 40%,#1a3a9e 70%,#0a1a50 100%);
+}
+body::after {
+  content:''; position:fixed; inset:0; z-index:0;
+  background-image:
+    radial-gradient(1px 1px at 8% 12%,rgba(255,255,255,0.85) 0%,transparent 100%),
+    radial-gradient(1px 1px at 22% 6%,rgba(255,255,255,0.65) 0%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 38% 18%,rgba(255,255,255,0.9) 0%,transparent 100%),
+    radial-gradient(1px 1px at 52% 4%,rgba(255,255,255,0.7) 0%,transparent 100%),
+    radial-gradient(1px 1px at 68% 16%,rgba(255,255,255,0.55) 0%,transparent 100%),
+    radial-gradient(1.5px 1.5px at 83% 9%,rgba(255,255,255,0.8) 0%,transparent 100%),
+    radial-gradient(1px 1px at 91% 22%,rgba(255,255,255,0.6) 0%,transparent 100%);
+  animation:twinkle 4s ease-in-out infinite alternate;
+}
+@keyframes twinkle{from{opacity:.7}to{opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes float{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+@keyframes pulse{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.5;transform:scale(.8)}}
+
+/* LAYOUT */
+.wrap { position:relative; z-index:1; width:100vw; height:100vh; display:flex; flex-direction:column; overflow:hidden; }
+
+/* TOPBAR */
+.topbar {
+  display:flex; align-items:center; justify-content:space-between;
+  padding:12px 32px; flex-shrink:0;
+  border-bottom:1px solid rgba(255,255,255,0.09);
+  background:rgba(0,0,0,0.22); backdrop-filter:blur(10px);
+}
+.tb-left { display:flex; align-items:center; gap:12px; }
+.loc-main { font-size:20px; font-weight:700; }
+.loc-sub { font-size:12px; color:var(--muted); margin-top:1px; }
+.live-pill { display:flex; align-items:center; gap:6px; background:rgba(61,220,132,0.13); border:1px solid rgba(61,220,132,0.38); border-radius:30px; padding:4px 12px; font-size:12px; color:var(--green); }
+.live-dot { width:7px; height:7px; border-radius:50%; background:var(--green); animation:pulse 1.5s ease-in-out infinite; }
+.refresh-btn { display:flex; align-items:center; gap:7px; background:rgba(245,200,66,0.13); border:1px solid rgba(245,200,66,0.45); border-radius:30px; padding:6px 16px; color:var(--gold); font-size:13px; cursor:pointer; font-family:'Inter',sans-serif; transition:background .2s,transform .1s; }
+.refresh-btn:hover{background:rgba(245,200,66,0.25);}
+.refresh-btn:active{transform:scale(.97);}
+.refresh-btn.spinning .ri{animation:spin .8s linear infinite;}
+.tb-right { text-align:right; }
+.clock { font-size:24px; font-weight:700; color:var(--gold); direction:ltr; }
+.dateline { font-size:12px; color:var(--muted); margin-top:1px; }
+
+/* MAIN GRID */
+.main { display:grid; grid-template-columns:1fr 340px 1fr; gap:0; flex:1; min-height:0; overflow:hidden; }
+
+/* LEFT: city cards */
+.cities-panel { display:flex; flex-direction:column; gap:0; padding:14px 16px 14px 28px; overflow:hidden; }
+.panel-title { font-size:11px; font-weight:600; color:var(--dim); letter-spacing:1.2px; text-transform:uppercase; margin-bottom:10px; }
+.cities-grid { display:grid; grid-template-columns:1fr 1fr; gap:8px; flex:1; }
+.city-card {
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  padding:10px 12px; display:flex; flex-direction:column; gap:2px;
+  transition:background .2s;
+}
+.city-card.buner {
+  background:rgba(245,200,66,0.12); border:1.5px solid rgba(245,200,66,0.55);
+  grid-column: span 2;
+}
+.city-card .cc-name { font-size:13px; font-weight:600; color:#fff; }
+.city-card.buner .cc-name { color:var(--gold); font-size:15px; }
+.city-card .cc-row { display:flex; align-items:center; justify-content:space-between; }
+.city-card .cc-temp { font-size:22px; font-weight:700; direction:ltr; }
+.city-card.buner .cc-temp { font-size:30px; color:var(--gold); }
+.city-card .cc-icon { font-size:20px; }
+.city-card.buner .cc-icon { font-size:28px; animation:float 6s ease-in-out infinite; }
+.city-card .cc-desc { font-size:11px; color:var(--muted); }
+.city-card.buner .cc-desc { font-size:13px; color:rgba(245,200,66,.8); }
+.cc-badge { display:inline-block; background:rgba(245,200,66,0.2); color:var(--gold); font-size:10px; font-weight:600; border-radius:20px; padding:2px 8px; margin-bottom:2px; }
+
+/* CENTER: map */
+.map-panel {
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  padding:10px 8px; border-left:1px solid rgba(255,255,255,0.07); border-right:1px solid rgba(255,255,255,0.07);
+  background:rgba(0,0,0,0.1);
+}
+.map-title { font-size:11px; color:var(--dim); letter-spacing:1px; text-transform:uppercase; margin-bottom:8px; }
+#pkMap { width:100%; max-height:calc(100% - 30px); }
+
+/* RIGHT: metrics */
+.metrics-panel { display:flex; flex-direction:column; padding:14px 28px 14px 16px; gap:8px; overflow:hidden; }
+.metric-card {
+  background:var(--card); border:1px solid var(--border); border-radius:12px;
+  padding:11px 14px; display:flex; align-items:center; gap:12px; flex:1; position:relative; overflow:hidden;
+}
+.metric-card::before { content:''; position:absolute; top:0; right:0; width:50px; height:50px; border-radius:0 12px 0 50px; opacity:.13; }
+.metric-card.hu::before{background:#00e5ff;} .metric-card.wi::before{background:#a78bfa;}
+.metric-card.pr::before{background:#f5c842;} .metric-card.vi::before{background:#3ddc84;}
+.metric-card.uv::before{background:#ff7b2f;}
+.mi-icon { width:38px; height:38px; border-radius:10px; display:flex; align-items:center; justify-content:center; font-size:20px; flex-shrink:0; }
+.metric-card.hu .mi-icon{background:rgba(0,229,255,.14);} .metric-card.wi .mi-icon{background:rgba(167,139,250,.14);}
+.metric-card.pr .mi-icon{background:rgba(245,200,66,.14);} .metric-card.vi .mi-icon{background:rgba(61,220,132,.14);}
+.metric-card.uv .mi-icon{background:rgba(255,123,47,.14);}
+.mi-info { flex:1; }
+.mi-label { font-size:11px; color:var(--muted); margin-bottom:1px; }
+.mi-val { font-size:20px; font-weight:700; direction:ltr; }
+.mi-sub { font-size:11px; color:var(--dim); margin-top:1px; }
+.metric-card.hu .mi-val{color:#00e5ff;} .metric-card.wi .mi-val{color:#a78bfa;}
+.metric-card.pr .mi-val{color:#f5c842;} .metric-card.vi .mi-val{color:#3ddc84;}
+.metric-card.uv .mi-val{color:#ff7b2f;}
+.mi-bar { height:3px; background:rgba(255,255,255,.1); border-radius:3px; margin-top:6px; overflow:hidden; }
+.mi-bar-fill { height:100%; border-radius:3px; transition:width 1s ease; }
+
+/* BOTTOM */
+.forecast-strip {
+  padding:10px 28px 12px; flex-shrink:0;
+  background:rgba(0,0,0,.22); backdrop-filter:blur(10px);
+  border-top:1px solid rgba(255,255,255,.08);
+}
+.fs-title { font-size:11px; color:var(--dim); text-transform:uppercase; letter-spacing:1px; margin-bottom:8px; text-align:center; }
+.fs-days { display:flex; gap:8px; justify-content:center; }
+.fc { flex:1; background:var(--card); border:1px solid var(--border); border-radius:12px; padding:8px 6px; text-align:center; }
+.fc.today { background:rgba(245,200,66,.11); border-color:rgba(245,200,66,.42); }
+.fc .fd { font-size:11px; color:var(--muted); margin-bottom:3px; }
+.fc.today .fd { color:var(--gold); }
+.fc .fi { font-size:22px; line-height:1; margin:3px 0; }
+.fc .fh { font-size:14px; font-weight:700; color:#ff7b2f; direction:ltr; }
+.fc .fl { font-size:12px; color:#00e5ff; direction:ltr; }
+
+.refresh-info { position:fixed; bottom:8px; left:50%; transform:translateX(-50%); font-size:10px; color:var(--dim); background:rgba(0,0,0,.3); border-radius:20px; padding:3px 12px; z-index:10; }
+
+/* Loading / Error */
+#loading { position:fixed; inset:0; z-index:100; background:var(--sky1); display:flex; flex-direction:column; align-items:center; justify-content:center; gap:18px; }
+.loader-ring { width:52px; height:52px; border:3px solid rgba(255,255,255,.1); border-top-color:var(--gold); border-right-color:var(--cyan); border-radius:50%; animation:spin 1s linear infinite; }
+#error-state { display:none; position:fixed; inset:0; z-index:99; align-items:center; justify-content:center; flex-direction:column; gap:14px; }
+#error-state.visible{display:flex;}
+.err-btn { padding:8px 24px; background:rgba(245,200,66,.18); border:1px solid var(--gold); border-radius:30px; color:var(--gold); font-family:'Inter',sans-serif; font-size:14px; cursor:pointer; }
+#content{display:none; height:100vh; flex-direction:column;}
+#content.visible{display:flex;}
+</style>
+</head>
+<body>
+<div id="loading"><div class="loader-ring"></div><p style="color:var(--muted);font-size:14px;">Loading Pakistan weather...</p></div>
+<div id="error-state"><div style="font-size:52px">📡</div><p style="color:var(--muted);text-align:center">No internet connection<br>Please check your network</p><button class="err-btn" onclick="loadAll()">Retry</button></div>
+
+<div id="content">
+<div class="wrap">
+
+  <!-- TOPBAR -->
+  <div class="topbar">
+    <div class="tb-left">
+      <div>
+        <div class="loc-main">Pakistan Weather Dashboard</div>
+        <div class="loc-sub">District Buner Highlighted — Khyber Pakhtunkhwa</div>
+      </div>
+      <div class="live-pill"><div class="live-dot"></div>Live</div>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="handleRefresh()">
+      <span class="ri" style="font-size:15px">🔄</span> Update Weather
+    </button>
+    <div class="tb-right">
+      <div class="clock" id="clock">--:--</div>
+      <div class="dateline" id="dateline">---</div>
+    </div>
+  </div>
+
+  <!-- MAIN -->
+  <div class="main">
+
+    <!-- LEFT: cities -->
+    <div class="cities-panel">
+      <div class="panel-title">Major Cities — Pakistan</div>
+      <div class="cities-grid" id="citiesGrid">
+        <!-- filled by JS -->
+      </div>
+    </div>
+
+    <!-- CENTER: map -->
+    <div class="map-panel">
+      <div class="map-title">Pakistan — District Buner</div>
+      <svg id="pkMap" viewBox="0 0 400 520" xmlns="http://www.w3.org/2000/svg">
+        <!-- Pakistan simplified outline -->
+        <!-- Main body -->
+        <path id="pk-body" d="
+          M150,30 L170,25 L195,28 L220,22 L245,30 L265,25 L285,35 L300,28 L315,38
+          L325,55 L330,75 L340,90 L350,110 L358,130 L362,150 L365,175 L360,200
+          L355,220 L348,240 L338,258 L325,272 L315,285 L308,300 L300,318 L295,335
+          L290,355 L285,375 L278,395 L268,412 L255,428 L240,440 L225,450 L210,458
+          L195,462 L180,458 L168,448 L158,435 L148,420 L140,405 L135,388 L130,370
+          L125,350 L120,330 L115,312 L110,295 L105,278 L100,262 L95,245 L90,228
+          L85,210 L82,192 L80,175 L82,158 L85,140 L90,122 L95,105 L100,88
+          L108,72 L118,58 L132,45 Z
+        " fill="#1a3a6e" stroke="rgba(255,255,255,0.2)" stroke-width="1.5"/>
+
+        <!-- Sindh region -->
+        <path d="M195,462 L210,458 L225,450 L240,440 L255,428 L268,412 L278,395 L285,375 L278,382 L268,395 L255,408 L240,420 L225,432 L210,440 L195,445 L180,440 L168,430 L158,418 L148,405 L155,420 L165,435 L178,448 Z" fill="#163260" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+
+        <!-- Balochistan region -->
+        <path d="M80,175 L82,192 L85,210 L90,228 L95,245 L100,262 L105,278 L95,270 L85,258 L75,242 L68,225 L65,208 L68,190 L75,178 Z" fill="#122a58" stroke="rgba(255,255,255,0.1)" stroke-width="1"/>
+
+        <!-- Punjab region -->
+        <path d="M200,180 L240,170 L280,185 L300,210 L295,240 L270,260 L240,268 L210,260 L185,242 L182,215 Z" fill="#1e4080" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+
+        <!-- KPK region -->
+        <path d="M155,80 L185,72 L210,78 L228,95 L235,118 L225,140 L205,152 L182,150 L162,138 L150,118 L150,96 Z" fill="#1a3870" stroke="rgba(255,255,255,0.12)" stroke-width="1"/>
+
+        <!-- BUNER DISTRICT - highlighted -->
+        <ellipse cx="196" cy="108" rx="18" ry="14" fill="rgba(245,200,66,0.85)" stroke="#f5c842" stroke-width="2" opacity="0.9"/>
+        <ellipse cx="196" cy="108" rx="18" ry="14" fill="none" stroke="rgba(245,200,66,0.5)" stroke-width="6" opacity="0.4">
+          <animate attributeName="r" values="14;22;14" dur="2.5s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.4;0;0.4" dur="2.5s" repeatCount="indefinite"/>
+        </ellipse>
+
+        <!-- Buner label -->
+        <text x="196" y="105" text-anchor="middle" font-family="Inter,sans-serif" font-size="8" font-weight="700" fill="#0a1a3e">BUNER</text>
+
+        <!-- Connector line to label box -->
+        <line x1="214" y1="108" x2="240" y2="95" stroke="rgba(245,200,66,0.7)" stroke-width="1" stroke-dasharray="3,2"/>
+        <rect x="240" y="82" width="72" height="26" rx="5" fill="rgba(245,200,66,0.18)" stroke="rgba(245,200,66,0.6)" stroke-width="1"/>
+        <text x="276" y="97" text-anchor="middle" font-family="Inter,sans-serif" font-size="9" font-weight="700" fill="#f5c842">District Buner</text>
+        <text x="276" y="106" text-anchor="middle" font-family="Inter,sans-serif" font-size="7.5" fill="rgba(245,200,66,0.75)" id="mapTemp">-- °C</text>
+
+        <!-- City dots -->
+        <!-- Islamabad -->
+        <circle cx="210" cy="138" r="4" fill="#00e5ff" opacity="0.9"/>
+        <text x="218" y="142" font-family="Inter,sans-serif" font-size="8" fill="rgba(255,255,255,0.7)">Islamabad</text>
+        <!-- Lahore -->
+        <circle cx="258" cy="198" r="4" fill="#a78bfa" opacity="0.9"/>
+        <text x="266" y="202" font-family="Inter,sans-serif" font-size="8" fill="rgba(255,255,255,0.7)">Lahore</text>
+        <!-- Karachi -->
+        <circle cx="178" cy="420" r="4" fill="#ff6b9d" opacity="0.9"/>
+        <text x="186" y="424" font-family="Inter,sans-serif" font-size="8" fill="rgba(255,255,255,0.7)">Karachi</text>
+        <!-- Peshawar -->
+        <circle cx="162" cy="100" r="4" fill="#3ddc84" opacity="0.9"/>
+        <text x="120" y="96" font-family="Inter,sans-serif" font-size="8" fill="rgba(255,255,255,0.7)">Peshawar</text>
+        <!-- Quetta -->
+        <circle cx="108" cy="290" r="4" fill="#ff7b2f" opacity="0.9"/>
+        <text x="68" y="294" font-family="Inter,sans-serif" font-size="8" fill="rgba(255,255,255,0.7)">Quetta</text>
+        <!-- Multan -->
+        <circle cx="232" cy="250" r="3.5" fill="#f5c842" opacity="0.8"/>
+        <text x="238" y="254" font-family="Inter,sans-serif" font-size="7.5" fill="rgba(255,255,255,0.65)">Multan</text>
+
+        <!-- Compass -->
+        <g transform="translate(348,35)">
+          <circle cx="0" cy="0" r="14" fill="rgba(0,0,0,0.3)" stroke="rgba(255,255,255,0.15)" stroke-width="1"/>
+          <text x="0" y="-6" text-anchor="middle" font-family="Inter,sans-serif" font-size="7" fill="rgba(255,255,255,0.7)">N</text>
+          <text x="0" y="12" text-anchor="middle" font-family="Inter,sans-serif" font-size="7" fill="rgba(255,255,255,0.5)">S</text>
+          <text x="-8" y="3" text-anchor="middle" font-family="Inter,sans-serif" font-size="7" fill="rgba(255,255,255,0.5)">W</text>
+          <text x="8" y="3" text-anchor="middle" font-family="Inter,sans-serif" font-size="7" fill="rgba(255,255,255,0.5)">E</text>
+          <polygon points="0,-10 2,0 0,3 -2,0" fill="#f5c842"/>
+        </g>
+
+        <!-- Legend -->
+        <g transform="translate(10,460)">
+          <ellipse cx="8" cy="6" rx="7" ry="5" fill="rgba(245,200,66,0.8)"/>
+          <text x="18" y="10" font-family="Inter,sans-serif" font-size="8" fill="rgba(255,255,255,0.65)">Buner</text>
+          <circle cx="8" cy="22" r="3.5" fill="#00e5ff"/>
+          <text x="18" y="26" font-family="Inter,sans-serif" font-size="8" fill="rgba(255,255,255,0.65)">Cities</text>
+        </g>
+      </svg>
+    </div>
+
+    <!-- RIGHT: metrics -->
+    <div class="metrics-panel">
+      <div class="panel-title">Buner — Live Conditions</div>
+      <div class="metric-card hu">
+        <div class="mi-icon">💧</div>
+        <div class="mi-info">
+          <div class="mi-label">Humidity</div>
+          <div class="mi-val" id="mHumid">--%</div>
+          <div class="mi-bar"><div class="mi-bar-fill" id="mHumidBar" style="background:#00e5ff;width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card wi">
+        <div class="mi-icon">🌬️</div>
+        <div class="mi-info">
+          <div class="mi-label">Wind Speed</div>
+          <div class="mi-val" id="mWind">-- km/h</div>
+          <div class="mi-sub" id="mWindDir"></div>
+          <div class="mi-bar"><div class="mi-bar-fill" id="mWindBar" style="background:#a78bfa;width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card pr">
+        <div class="mi-icon">🧭</div>
+        <div class="mi-info">
+          <div class="mi-label">Pressure</div>
+          <div class="mi-val" id="mPress">-- hPa</div>
+          <div class="mi-bar"><div class="mi-bar-fill" id="mPressBar" style="background:#f5c842;width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card vi">
+        <div class="mi-icon">👁️</div>
+        <div class="mi-info">
+          <div class="mi-label">Visibility</div>
+          <div class="mi-val" id="mVis">-- km</div>
+          <div class="mi-bar"><div class="mi-bar-fill" id="mVisBar" style="background:#3ddc84;width:0%"></div></div>
+        </div>
+      </div>
+      <div class="metric-card uv">
+        <div class="mi-icon">☀️</div>
+        <div class="mi-info">
+          <div class="mi-label">UV Index</div>
+          <div class="mi-val" id="mUv">--</div>
+          <div class="mi-sub" id="mUvLabel"></div>
+          <div class="mi-bar"><div class="mi-bar-fill" id="mUvBar" style="background:#ff7b2f;width:0%"></div></div>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /main -->
+
+  <!-- FORECAST -->
+  <div class="forecast-strip">
+    <div class="fs-title">Buner — 7-Day Forecast</div>
+    <div class="fs-days" id="forecastDays"></div>
+  </div>
+
+</div>
+</div><!-- /content -->
+<div class="refresh-info" id="refreshInfo">Auto-refresh every 5 minutes</div>
+<div style="position:fixed;bottom:8px;right:20px;font-size:10px;color:rgba(255,255,255,0.25);z-index:10;letter-spacing:0.5px;">Developed by PMRU, Buner</div>
+
+<script>
+const WMO = {
+  0:['Clear Sky','☀️'],1:['Mostly Clear','🌤️'],2:['Partly Cloudy','⛅'],3:['Overcast','☁️'],
+  45:['Foggy','🌫️'],48:['Icy Fog','🌫️'],
+  51:['Light Drizzle','🌦️'],53:['Drizzle','🌦️'],55:['Heavy Drizzle','🌧️'],
+  61:['Light Rain','🌧️'],63:['Rain','🌧️'],65:['Heavy Rain','🌧️'],
+  71:['Light Snow','❄️'],73:['Snow','❄️'],75:['Heavy Snow','🌨️'],
+  80:['Light Showers','🌦️'],81:['Showers','🌧️'],82:['Heavy Showers','⛈️'],
+  95:['Thunderstorm','⛈️'],96:['Hail','⛈️'],99:['Heavy Hail','⛈️']
+};
+const DAYS = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'];
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const WDIR = d => ['N','NE','E','SE','S','SW','W','NW'][Math.round(d/45)%8];
+const UVLBL = u => u<=2?'Low':u<=5?'Moderate':u<=7?'High':u<=10?'Very High':'Extreme';
+
+// Cities to fetch
+const CITIES = [
+  {name:'Buner',    lat:34.46, lon:72.52, buner:true},
+  {name:'Islamabad',lat:33.72, lon:73.04},
+  {name:'Lahore',   lat:31.55, lon:74.35},
+  {name:'Karachi',  lat:24.86, lon:67.01},
+  {name:'Peshawar', lat:34.01, lon:71.58},
+  {name:'Quetta',   lat:30.18, lon:66.99},
+  {name:'Multan',   lat:30.20, lon:71.47},
+  {name:'Faisalabad',lat:31.42,lon:73.08},
+  {name:'Rawalpindi',lat:33.60,lon:73.04},
+];
+
+function tick() {
+  const n = new Date();
+  const hh = n.getHours().toString().padStart(2,'0');
+  const mm = n.getMinutes().toString().padStart(2,'0');
+  const ss = n.getSeconds().toString().padStart(2,'0');
+  document.getElementById('clock').textContent = hh+':'+mm+':'+ss;
+  document.getElementById('dateline').textContent = DAYS[n.getDay()]+', '+MONTHS[n.getMonth()]+' '+n.getDate()+', '+n.getFullYear();
+}
+setInterval(tick,1000); tick();
+
+async function fetchCity(c) {
+  const url = `https://api.open-meteo.com/v1/forecast?latitude=${c.lat}&longitude=${c.lon}&current=temperature_2m,weather_code,relative_humidity_2m,apparent_temperature,wind_speed_10m,wind_direction_10m,surface_pressure,visibility,uv_index&daily=weather_code,temperature_2m_max,temperature_2m_min,uv_index_max&timezone=Asia%2FKarachi&forecast_days=7`;
+  const r = await fetch(url);
+  if(!r.ok) throw new Error('fail');
+  return r.json();
+}
+
+async function loadAll() {
+  document.getElementById('loading').style.display='flex';
+  document.getElementById('error-state').classList.remove('visible');
+  document.getElementById('content').classList.remove('visible');
+  try {
+    const results = await Promise.all(CITIES.map(c => fetchCity(c)));
+    render(results);
+    document.getElementById('loading').style.display='none';
+    document.getElementById('content').classList.add('visible');
+    const t = new Date().toLocaleTimeString('en-PK',{hour:'2-digit',minute:'2-digit'});
+    document.getElementById('refreshInfo').textContent = 'Last updated: '+t+' — Next refresh in 5 min';
+  } catch(e) {
+    document.getElementById('loading').style.display='none';
+    document.getElementById('error-state').classList.add('visible');
+  }
+}
+
+function render(results) {
+  // Cities grid
+  const grid = document.getElementById('citiesGrid');
+  grid.innerHTML = '';
+  results.forEach((d,i) => {
+    const city = CITIES[i];
+    const c = d.current;
+    const [desc,icon] = WMO[c.weather_code]||['Weather','🌡️'];
+    const temp = Math.round(c.temperature_2m);
+    const isBuner = city.buner;
+    grid.innerHTML += `
+      <div class="city-card${isBuner?' buner':''}">
+        ${isBuner?'<div class="cc-badge">★ Highlighted</div>':''}
+        <div class="cc-name">${city.name}</div>
+        <div class="cc-row">
+          <div class="cc-temp">${temp}°C</div>
+          <div class="cc-icon">${icon}</div>
+        </div>
+        <div class="cc-desc">${desc}</div>
+      </div>`;
+  });
+
+  // Buner data for metrics & forecast
+  const bd = results[0];
+  const bc = bd.current;
+  const bunerTemp = Math.round(bc.temperature_2m);
+  const bunerCode = bc.weather_code;
+  const [,bunerIcon] = WMO[bunerCode]||['','🌡️'];
+
+  // Map temp label
+  document.getElementById('mapTemp').textContent = bunerTemp+'°C  '+bunerIcon;
+
+  const humid = Math.round(bc.relative_humidity_2m);
+  const wind  = Math.round(bc.wind_speed_10m);
+  const press = Math.round(bc.surface_pressure);
+  const vis   = bc.visibility ? (bc.visibility/1000).toFixed(1) : 0;
+  const uv    = bc.uv_index !== undefined ? Math.round(bc.uv_index) : Math.round(bd.daily.uv_index_max[0]||0);
+
+  document.getElementById('mHumid').textContent   = humid+'%';
+  document.getElementById('mHumidBar').style.width = humid+'%';
+  document.getElementById('mWind').textContent    = wind+' km/h';
+  document.getElementById('mWindDir').textContent  = 'From '+WDIR(bc.wind_direction_10m);
+  document.getElementById('mWindBar').style.width  = Math.min(wind/120*100,100)+'%';
+  document.getElementById('mPress').textContent   = press+' hPa';
+  document.getElementById('mPressBar').style.width = Math.min((press-950)/70*100,100)+'%';
+  document.getElementById('mVis').textContent     = vis+' km';
+  document.getElementById('mVisBar').style.width   = Math.min(+vis/10*100,100)+'%';
+  document.getElementById('mUv').textContent      = uv;
+  document.getElementById('mUvLabel').textContent  = UVLBL(uv);
+  document.getElementById('mUvBar').style.width    = Math.min(uv/12*100,100)+'%';
+
+  // Forecast
+  const fc = document.getElementById('forecastDays');
+  fc.innerHTML = '';
+  for(let i=0;i<7;i++){
+    const date=new Date(); date.setDate(date.getDate()+i);
+    const code=bd.daily.weather_code[i];
+    const [,ficon]=WMO[code]||['','🌡️'];
+    const hi=Math.round(bd.daily.temperature_2m_max[i]);
+    const lo=Math.round(bd.daily.temperature_2m_min[i]);
+    const dn=i===0?'Today':DAYS[date.getDay()];
+    fc.innerHTML+=`<div class="fc${i===0?' today':''}"><div class="fd">${dn}</div><div class="fi">${ficon}</div><div class="fh">${hi}°</div><div class="fl">${lo}°</div></div>`;
+  }
+}
+
+async function handleRefresh() {
+  const btn=document.getElementById('refreshBtn');
+  btn.classList.add('spinning'); btn.disabled=true;
+  await loadAll().catch(()=>{});
+  btn.classList.remove('spinning'); btn.disabled=false;
+}
+
+loadAll();
+setInterval(loadAll, 5*60*1000);
+</script>
+</body>
+</html>
